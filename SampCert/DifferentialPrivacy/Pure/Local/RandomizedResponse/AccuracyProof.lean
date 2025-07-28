@@ -30,7 +30,7 @@ def addMulRealToRV (Y : SLang Nat) (R : Real) (S: Real): SLang Real := do
 
 
 --computes the statistic p
-def p {T : Type} (query: T -> Bool) (X : List T) (num : Nat) (den : PNat) (h : 2 * num < den) : ℚ :=
+def p {T : Type} (query: T -> Bool) (X : List T) : ℚ :=
   let bool_lst := X.map query
   let true_count := (bool_lst.filter (fun b => b)).length
   (true_count) / X.length
