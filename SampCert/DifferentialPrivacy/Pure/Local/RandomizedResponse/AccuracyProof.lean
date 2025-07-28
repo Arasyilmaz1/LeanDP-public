@@ -7,11 +7,6 @@ open PMF
 open RandomizedResponse
 
 -- UNDER CONSTRUCTION --
-def toSingletonLists {α : Type u} (l : List α) : List (List α) :=
-  l.map (fun x => [x])
-
-
-def sum_list (Y : List ℕ) := Y.foldl (· + ·) 0
 
 noncomputable def coeff {T : Type} (X : List T) (num : Nat) (den : PNat) : ℝ :=
   (1.0 / (X.length : ℝ)) * ((den : ℝ) / (2.0 * (num : ℝ)))
@@ -32,33 +27,16 @@ def sumBernoulli (xs : List (SLang Bool)) : SLang Nat :=
 def addMulRealToRV (Y : SLang Nat) (R : Real) (S: Real): SLang Real := do
   let n ← Y            -- Sample a Nat from Y
   return S * ((n : Real) + R) -- Convert to Real and add R
-/-
-variables {α : Type*} [AddMonoid α]
-
-instance : AddMonoid (List α) where
-  nsmul     := fun n l => List.join (List.replicate n l)
-  add       := (· ++ ·)
-  zero      := []
-  add_assoc := List.append_assoc
-  zero_add  := List.nil_append
-  add_zero  := List.append_nil
 
 
-
-noncomputable def pmf.add (X Y : PMF α) : PMF α :=
-  X.bind (λ a => Y.map (λ b => a + b))
-
-noncomputable def pmf.sum_list : List (PMF α) → PMF α
-| []      => PMF.pure 0
-| (x::xs) => pmf.add x (pmf.sum_list xs)
--/
-
+--computes the statistic p
 def p {T : Type} (query: T -> Bool) (X : List T) (num : Nat) (den : PNat) (h : 2 * num < den) : ℚ :=
   let bool_lst := X.map query
   let true_count := (bool_lst.filter (fun b => b)).length
   (true_count) / X.length
 
 
+--estimator for p
 noncomputable def unbiased_estimator {T : Type} (query: T -> Bool) (X : List T) (num : Nat) (den : PNat) (h : 2 * num < den):=
   let coef := coeff X num den
   let cons := constants X num den
