@@ -90,7 +90,11 @@ lemma RRSample_rec_ite_helper (query : T -> Bool) (num : Nat) (den : PNat) (h: 2
 
 lemma RRSample_specify_head (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd: T)(tl : List T) (b : List Bool):
   (if assm : b ≠ [] then RRSingleSample query num den h hd (b.head assm) * RRSample query num den h tl b.tail else 0) =
-  (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (b.head (by aesop)) * RRSample query num den h tl b.tail else 0) := by sorry
+  (if assm : b.head? ≠ none then RRSingleSample query num den h hd (b.head (by aesop)) * RRSample query num den h tl b.tail else 0) := by
+    cases b with
+    | nil => aesop
+    | cons hd' tl' =>
+      aesop
 
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -125,7 +129,8 @@ lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat)
   simp [p_estimate]
   have h1 (q : NNRat): (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a else 0) * (q : NNReal) =
     (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a * (q : NNReal) else 0) := by
-      sorry
+      rw [← ENNReal.tsum_mul_right]
+      aesop
   conv =>
     enter [1, 1, q]
     rw [h1]
