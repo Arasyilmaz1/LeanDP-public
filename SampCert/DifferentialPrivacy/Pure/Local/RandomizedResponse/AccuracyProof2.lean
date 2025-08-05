@@ -51,7 +51,8 @@ lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat)
   simp [p_estimate]
   have h1 (q : NNRat): (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a else 0) * (q : NNReal) =
     (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a * (q : NNReal) else 0) := by
-      sorry
+      rw [← ENNReal.tsum_mul_right]
+      aesop
   conv =>
     enter [1, 1, q]
     rw [h1]
