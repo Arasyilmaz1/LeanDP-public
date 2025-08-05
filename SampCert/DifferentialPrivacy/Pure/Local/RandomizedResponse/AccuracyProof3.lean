@@ -88,6 +88,9 @@ lemma RRSample_rec_ite_helper (query : T -> Bool) (num : Nat) (den : PNat) (h: 2
   | nil => simp
   | cons hd tl => simp [RRSample_rec]
 
+lemma RRSample_specify_head (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd: T)(tl : List T) (b : List Bool):
+  (if assm : b ≠ [] then RRSingleSample query num den h hd (b.head assm) * RRSample query num den h tl b.tail else 0) =
+  (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (b.head (by aesop)) * RRSample query num den h tl b.tail else 0) := by sorry
 
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -106,8 +109,12 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
       enter [1, 1, b]
       rw [RRSample_non_empty_helper]
       rw [RRSample_rec_ite_helper]
+    conv =>
+      enter [1, 1, b]
+      rw [RRSample_specify_head]
     cases q_hd: query hd with
     | true =>
+
       sorry
     | false =>
       sorry

@@ -71,7 +71,7 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
     simp [RRSample, -mapM]
     simp [p_pushforward, p_actual]
   | cons hd tl ih =>
-    
+
     sorry
 
 /-Expected value formula. Is this what we want? -/
