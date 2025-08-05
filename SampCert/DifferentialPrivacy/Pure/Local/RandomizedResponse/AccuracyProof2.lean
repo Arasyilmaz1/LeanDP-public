@@ -11,7 +11,7 @@ open ENNRealLemmas
 -- UNDER CONSTRUCTION --
 
 def coeff_1 (num : Nat) (den : PNat) : NNRat := den / (2 * num)
-def coeff_2 (num : Nat) (den : PNat) : NNRat := den / (4 * num) + 1/2
+def coeff_2 (num : Nat) (den : PNat) : NNRat := den / (4 * num) - 1/2
 
 /- Given a list of booleans, p_pushforward returns the proportion of "yes" responses
 -/
@@ -20,15 +20,15 @@ def p_pushforward (l : List Bool) : NNRat :=
   (true_count) / l.length
 
 /- Given a list of users and a query, p_actual returns the proportion of "yes" responses
-   Our goal is to estimate p_actual. -/
+   Our goal is to estimate p_actual. This is p in Kaumath. -/
 def p_actual {T : Type} (query: T -> Bool) (l : List T) : NNRat :=
   let bool_lst := l.map query
   p_pushforward bool_lst
 
-/- Unbiased estimator-/
+/- Unbiased estimator. This is p_tilda in Kaumath. -/
 def p_estimate {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) : SLang NNRat := do
   let randomized ← RRSample query num den h l
-  let avg_yes := p_pushforward randomized
+  let avg_yes := p_pushforward randomized -- this is like 1/n ∑ Y_i in the paper
   /- now "return avg_yes" would gives a function that, for each NNRat q,
      returns the probability that the proportion of "yes" responses
      after doing randomized response on l is equal to q. What we return is just
@@ -48,7 +48,7 @@ lemma RRSample_diff_lengths_simp {T : Type} (query: T -> Bool) (num : Nat) (den 
 /-Expected value formula. Is this what we want? -/
 lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
   ∑' (q : NNRat), (p_estimate query num den h l q) * (q : NNReal) = (p_actual query l : NNReal) := by
-  simp [p_estimate, p_actual]
+  simp [p_estimate]
   have h1 (q : NNRat): (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a else 0) * (q : NNReal) =
     (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a * (q : NNReal) else 0) := by
       sorry
@@ -57,6 +57,10 @@ lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat)
     rw [h1]
   rw [@ENNReal.tsum_comm]
   simp_all [ite_not]
+  conv =>
+    enter [1, 1, b]
+    rw [RRSample_diff_lengths_simp]
+
 
 
 
