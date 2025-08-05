@@ -45,6 +45,35 @@ lemma RRSample_diff_lengths_simp {T : Type} (query: T -> Bool) (num : Nat) (den 
     simp
     exact h_1
 
+lemma RRSample_diff_lengths_simp_q {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) (k : NNRat):
+  RRSample query num den h l a * (k : NNReal) = (if l.length = a.length then RRSample query num den h l a * (k : NNReal) else 0) := by
+  sorry
+
+lemma empty_iff_len_zero_ite {T : Type} [DecidableEq T] (l : List T):
+  (if 0 = l.length then a else b) = (if l = [] then a else b) := by
+  rw [@eq_ite_iff]
+  cases l with
+  | nil => simp
+  | cons _ _ => simp [List.length, Nat.succ_ne_zero]
+
+lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
+ (∑' (b : List Bool),
+    if l.length = b.length then RRSample query num den h l b * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den))
+    else 0) =
+  (p_actual query l : NNReal) := by
+   induction l with
+  | nil =>
+    simp
+    conv =>
+      enter [1, 1, b]
+      rw [empty_iff_len_zero_ite]
+    simp_all only [tsum_ite_eq]
+    simp [RRSample, -mapM]
+    simp [p_pushforward, p_actual]
+  | cons hd tl ih =>
+    
+    sorry
+
 /-Expected value formula. Is this what we want? -/
 lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
   ∑' (q : NNRat), (p_estimate query num den h l q) * (q : NNReal) = (p_actual query l : NNReal) := by
@@ -59,9 +88,5 @@ lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat)
   simp_all [ite_not]
   conv =>
     enter [1, 1, b]
-    rw [RRSample_diff_lengths_simp]
-
-
-
-
-  sorry
+    rw [RRSample_diff_lengths_simp_q]
+  rw [←estimator_unbiased_helper query num den h l]

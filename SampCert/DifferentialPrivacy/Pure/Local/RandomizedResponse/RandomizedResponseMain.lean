@@ -33,12 +33,6 @@ mapM f (hd :: tl) (b :: c) = f hd b * mapM f tl c := by
   aesop
   aesop
 
-lemma RRSample_rec (query: T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd: T)(tl : List T)(b: Bool)(c: List Bool):
-RRSample query num den h (hd::tl) (b::c) = RRSingleSample query num den h hd b * RRSample query num den h tl c := by
-unfold RRSample
-set f := fun x => RRSingleSample query num den h x
-rw[mapM_dist_cons f b c hd tl]
-
 lemma prod_of_ind_prob (β : Type) [DecidableEq β] (f : T -> SLang β) (a : List β) (l : List T) (k : l.length = a.length) :
   mapM f l a = (∏' (i : Fin l.length), f (l.get i) (a.get (Fin.cast k i))) := by
   induction l generalizing a with
