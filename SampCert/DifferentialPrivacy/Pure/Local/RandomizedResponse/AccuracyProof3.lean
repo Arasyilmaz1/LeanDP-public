@@ -88,9 +88,16 @@ lemma RRSample_rec_ite_helper (query : T -> Bool) (num : Nat) (den : PNat) (h: 2
   | nil => simp
   | cons hd tl => simp [RRSample_rec]
 
+lemma options_test (b : List Bool): True := by
+  cases b.head? with
+  | none => simp
+  | some a => simp
+
+
 lemma RRSample_specify_head (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd: T)(tl : List T) (b : List Bool):
   (if assm : b ≠ [] then RRSingleSample query num den h hd (b.head assm) * RRSample query num den h tl b.tail else 0) =
-  (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (b.head (by aesop)) * RRSample query num den h tl b.tail else 0) := by sorry
+  (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else 0) :=
+  by sorry
 
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -112,11 +119,21 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
     conv =>
       enter [1, 1, b]
       rw [RRSample_specify_head]
-    cases q_hd: query hd with
-    | true =>
+    have h1: ∑' (b : List Bool), (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else 0) *
+      ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) =
+      ∑' (b : List Bool), (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) else 0)
+      := by sorry
+    rw [h1]
+    have h2 (b : List Bool) (assm: b.head? = some (query hd)): b = (b.head (by aesop) :: b.tail) := by simp
+    conv =>
+      enter [1, 1, b]
+      rw (config := {occs := .pos [5]}) [h2 b]
+      rw [p_pushforward_rec]
+    rw [←list_beta_tsum_only_tl]
+    conv =>
+      enter [1, 1, b]
 
-      sorry
-    | false =>
+
       sorry
 
 /-Expected value formula. Is this what we want? -/
