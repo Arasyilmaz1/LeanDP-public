@@ -164,5 +164,4 @@ lemma sub_add_cancel_ennreal (a b :ENNReal)(h:b≤ a)(h1 : b ≠ ⊤): a -b +b =
   exact h
   exact h1
 
-
 end ENNRealLemmas

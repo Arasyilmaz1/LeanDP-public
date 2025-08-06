@@ -59,10 +59,6 @@ lemma RRSample_diff_lengths_simp {T : Type} (query: T -> Bool) (num : Nat) (den 
     simp
     exact h_1
 
-lemma RRSample_diff_lengths_simp_q {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) (k : NNRat):
-  RRSample query num den h l a * (k : NNReal) = (if l.length = a.length then RRSample query num den h l a * (k : NNReal) else 0) := by
-  sorry
-
 lemma empty_iff_len_zero_ite {T : Type} [DecidableEq T] (l : List T):
   (if 0 = l.length then a else b) = (if l = [] then a else b) := by
   rw [@eq_ite_iff]
@@ -93,11 +89,106 @@ lemma options_test (b : List Bool): True := by
   | none => simp
   | some a => simp
 
+lemma head_none_iff_empty {T : Type} (b : List T):
+  b.head? = none ↔ b = [] := by
+  cases b with
+  | nil => simp
+  | cons _ _ => simp [List.head?]
+
+lemma head_some_fwd {T : Type} (b : List T) (a : T) (h: b.head? = some a):
+  b.head (by aesop) = a := by
+  cases b with
+  | nil => simp at h
+  | cons _ _ => simp at h; simp [h]
 
 lemma RRSample_specify_head (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd: T)(tl : List T) (b : List Bool):
   (if assm : b ≠ [] then RRSingleSample query num den h hd (b.head assm) * RRSample query num den h tl b.tail else 0) =
-  (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else 0) :=
-  by sorry
+  (if b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else
+   if b.head? = some (!(query hd)) then RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail
+   else 0) := by
+    cases hb: b.head? with
+    | none =>
+      have h1: b = [] := (head_none_iff_empty b).mp hb
+      aesop
+    | some val =>
+      cases hq: (val == query hd) with
+      | true =>
+        simp at hq
+        rw [hq] at hb
+        subst hq
+        simp_all only [ne_eq, dite_not, ↓reduceDIte]
+        split
+        next h_1 =>
+          subst h_1
+          simp_all only [List.head?_nil]
+        next h_1 => have hb2: b.head (by aesop)= query hd := head_some_fwd b _ hb
+                    simp [hb2]
+      | false =>
+        simp at hq
+        have hq2: val = ! (query hd) := by rw [← Bool.eq_not_of_ne hq]
+        subst hq2
+        simp_all only [Bool.not_eq_self, not_false_eq_true, ne_eq, dite_not, Option.some.injEq, ↓reduceDIte]
+        split
+        next h_1 =>
+          subst h_1
+          simp_all only [List.head?_nil]
+        next h_1 => have hb2: b.head (by aesop) = !(query hd) := head_some_fwd b _ hb
+                    simp [hb2]
+
+lemma split_sum {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd : T) (tl : List T) (b : List Bool):
+  (if b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else
+   if b.head? = some (!(query hd)) then RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail
+   else 0) =
+   (if b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else 0)
+   + (if b.head? = some (!(query hd)) then RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail
+   else 0)
+   := by aesop
+
+lemma assoc_rw {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd : T) (tl : List T) (b : List Bool) (c : ENNReal):
+  ((if b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail
+  else 0) + (if b.head? = some !query hd then
+        (RRSingleSample query num den h hd !query hd) * RRSample query num den h tl b.tail
+      else 0)) * c =
+
+  ((if b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail * c
+  else 0) + (if b.head? = some !query hd then
+        (RRSingleSample query num den h hd !query hd) * RRSample query num den h tl b.tail * c
+      else 0)) := by aesop
+
+lemma ppf_rw {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd : T) (tl : List T) (b : List Bool):
+  (if b.head? = some (query hd) then
+  RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail *
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) else 0) =
+  (if b.head? = some (query hd) then
+  RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail *
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward b.tail) - coeff_2 num den)) else 0) := by
+    cases bhd: (b.head? == some (query hd)) with
+    | true =>
+      simp at bhd
+      simp [bhd]
+      rw [← head_some_fwd b _ bhd]
+      rw [←p_pushforward_rec]
+      simp [List.head_cons_tail]
+    | false =>
+      simp at bhd
+      simp [bhd]
+lemma ppf_rw2 {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd : T) (tl : List T) (b : List Bool):
+  (if b.head? = some (!(query hd)) then
+  RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail *
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) else 0) =
+  (if b.head? = some (!(query hd)) then
+  RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail *
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward b.tail) - coeff_2 num den)) else 0) := by
+    cases bhd: (b.head? == some (!(query hd))) with
+    | true =>
+      simp at bhd
+      simp [bhd]
+      rw [← head_some_fwd b _ bhd]
+      rw [←p_pushforward_rec]
+      simp [List.head_cons_tail]
+    | false =>
+      simp at bhd
+      simp [bhd]
 
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -111,7 +202,6 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
     rw [p_actual_rec]
     have cast: ENNReal.ofNNReal ((@NNRat.cast NNReal) (p_actual query [hd] + p_actual query tl)) = (ENNReal.ofNNReal ((@NNRat.cast NNReal) (p_actual query [hd]))) + ENNReal.ofNNReal ((@NNRat.cast NNReal) (p_actual query tl)) := by sorry
     rw [cast]
-    rw [←ih]
     conv =>
       enter [1, 1, b]
       rw [RRSample_non_empty_helper]
@@ -119,22 +209,42 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
     conv =>
       enter [1, 1, b]
       rw [RRSample_specify_head]
-    have h1: ∑' (b : List Bool), (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail else 0) *
-      ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) =
-      ∑' (b : List Bool), (if assm : b.head? = some (query hd) then RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) else 0)
-      := by sorry
-    rw [h1]
-    have h2 (b : List Bool) (assm: b.head? = some (query hd)): b = (b.head (by aesop) :: b.tail) := by simp
+      rw [split_sum]
+      rw [assoc_rw]
+    rw [tsum_add (by simp [ENNReal.summable]) (by simp [ENNReal.summable])]
     conv =>
-      enter [1, 1, b]
-      rw (config := {occs := .pos [5]}) [h2 b]
-      rw [p_pushforward_rec]
-    rw [←list_beta_tsum_only_tl]
+      enter [1, 1, 1, b]
+      rw [ppf_rw]
     conv =>
-      enter [1, 1, b]
+      enter [1, 2, 1, b]
+      rw [ppf_rw2]
+    set f := fun (b : List Bool) => RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward b) - coeff_2 num den)))
+    set g := fun (b : List Bool) => RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward b) - coeff_2 num den)))
+    conv =>
+       enter [1, 1]
+       rw [←list_beta_tsum_only_tl Bool (query hd) f]
+    conv =>
+       enter [1, 2]
+       rw [←list_beta_tsum_only_tl Bool (!(query hd)) g]
+    rw [← ih]
+    simp [f]
+    simp [g]
+    /- Now we need to go the other direction: rewrite p_push_rec back,
+       take the terms that don't depend on b outside, etc.
+    -/
 
 
-      sorry
+
+
+    sorry
+
+    /- So here's what we need to do.
+       First need to split into two sums, one with an ite over b.hd = query hd
+       and one with an ite over b.hd ≠ query hd.
+       Then use p_pushforward to distribute and simplify until we get something that that looks like
+       list_beta_tsum_only_tl. That should get us something that looks like the induction hypothesis.
+
+    -/
 
 /-Expected value formula. Is this what we want? -/
 lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -142,13 +252,11 @@ lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat)
   simp [p_estimate]
   have h1 (q : NNRat): (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a else 0) * (q : NNReal) =
     (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a * (q : NNReal) else 0) := by
-      sorry
+      rw [← ENNReal.tsum_mul_right]
+      aesop
   conv =>
     enter [1, 1, q]
     rw [h1]
   rw [@ENNReal.tsum_comm]
   simp_all [ite_not]
-  /- conv =>
-    enter [1, 1, b]
-    rw [RRSample_diff_lengths_simp_q] -/
   rw [←estimator_unbiased_helper query num den h l]
