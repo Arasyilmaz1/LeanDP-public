@@ -12,13 +12,18 @@ open ENNRealLemmas
 -- UNDER CONSTRUCTION --
 
 def coeff_1 (num : Nat) (den : PNat) : NNRat := den / (2 * num)
-def coeff_2 (num : Nat) (den : PNat) : NNRat := den / (4 * num) - 1/2
+def c2 (num : Nat) (den : PNat) : NNRat := den / (4 * num) - 1/2
+def coeff_2 (n : Nat) (num : Nat) (den : PNat) : NNRat := n * c2 num den
+
+lemma coeff_2_rec (n : Nat) (num : Nat) (den : PNat): coeff_2 (n + 1) num den = coeff_2 n num den + coeff_2 1 num den := by
+  unfold coeff_2
+  rw [@Nat.cast_add]
+  rw [right_distrib]
 
 /- Given a list of booleans, p_pushforward returns the total number of "yes" responses
 -/
 def p_pushforward (l : List Bool) : NNRat :=
-  let true_count := (l.filter (fun b => b)).length
-  true_count
+ (l.filter (fun b => b)).length
 
 lemma p_pushforward_rec (hd : Bool) (tl : List Bool):
  p_pushforward (hd :: tl) = p_pushforward [hd] + p_pushforward tl := by
@@ -37,12 +42,11 @@ lemma p_pushforward_single (b : Bool): p_pushforward [b] = if b then 1 else 0 :=
 /- Given a list of users and a query, p_actual returns the total number of "yes" responses
    Our goal is to estimate p_actual. -/
 def p_actual {T : Type} (query: T -> Bool) (l : List T) : NNRat :=
-  let bool_lst := l.map query
-  p_pushforward bool_lst
+  p_pushforward (l.map query)
 
 lemma p_actual_rec {T : Type} (query: T -> Bool) (hd : T) (tl : List T):
   p_actual query (hd :: tl) = p_actual query [hd] + p_actual query tl := by
-  simp [p_actual, List.map]
+  simp [p_actual]
   rw [p_pushforward_rec]
 
 lemma p_actual_single (query : T -> Bool) (b : T) : p_actual query [b] = if query b then 1 else 0 := by
@@ -52,12 +56,12 @@ lemma p_actual_single (query : T -> Bool) (b : T) : p_actual query [b] = if quer
 /- Unbiased estimator. -/
 def p_estimate {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) : SLang NNRat := do
   let randomized ← RRSample query num den h l
-  let avg_yes := p_pushforward randomized -- this is like 1/n ∑ Y_i in the paper
+  let avg_yes := p_pushforward randomized -- this is like ∑ Y_i in the paper
   /- now "return avg_yes" would gives a function that, for each NNRat q,
      returns the probability that the proportion of "yes" responses
      after doing randomized response on l is equal to q. What we return is just
      this but recentered and rescaled appropriately. -/
-  return (coeff_1 num den) * avg_yes - (coeff_2 num den)
+  return (coeff_1 num den) * avg_yes - (coeff_2 l.length num den)
 
 /- Not sure if we need this, this just rewrites the RR definition -/
 lemma RRSample_diff_lengths_simp {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -168,10 +172,10 @@ lemma assoc_rw {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * n
 lemma ppf_rw {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd : T) (tl : List T) (b : List Bool):
   (if b.head? = some (query hd) then
   RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail *
-    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) else 0) =
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 (hd :: tl).length num den)) else 0) =
   (if b.head? = some (query hd) then
   RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b.tail *
-    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward b.tail) - coeff_2 num den)) else 0) := by
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward b.tail) - coeff_2 (hd :: tl).length num den)) else 0) := by
     cases bhd: (b.head? == some (query hd)) with
     | true =>
       simp at bhd
@@ -182,13 +186,14 @@ lemma ppf_rw {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num
     | false =>
       simp at bhd
       simp [bhd]
+
 lemma ppf_rw2 {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * num < den) (hd : T) (tl : List T) (b : List Bool):
   (if b.head? = some (!(query hd)) then
   RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail *
-    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den)) else 0) =
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 (hd :: tl).length num den)) else 0) =
   (if b.head? = some (!(query hd)) then
   RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b.tail *
-    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward b.tail) - coeff_2 num den)) else 0) := by
+    ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward b.tail) - coeff_2 (hd :: tl).length num den)) else 0) := by
     cases bhd: (b.head? == some (!(query hd))) with
     | true =>
       simp at bhd
@@ -212,10 +217,14 @@ lemma RRSingleSample_norm_CHANGE:
   rw [← Summable.hasSum_iff ENNReal.summable]
   exact RRSingleSample_PMF_helper query num den h hd
 
+lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
+  sorry
+
+
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
  (∑' (b : List Bool),
-    RRSample query num den h l b * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 num den))) =
+    RRSample query num den h l b * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 l.length num den))) =
   (p_actual query l : NNReal) := by
    induction l with
   | nil =>
@@ -240,8 +249,8 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
     conv =>
       enter [1, 2, 1, b]
       rw [ppf_rw2]
-    set f := fun (b : List Bool) => RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward b) - coeff_2 num den)))
-    set g := fun (b : List Bool) => RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward b) - coeff_2 num den)))
+    set f := fun (b : List Bool) => RRSingleSample query num den h hd (query hd) * RRSample query num den h tl b * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward b) - coeff_2 (hd :: tl).length num den)))
+    set g := fun (b : List Bool) => RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl b * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward b) - coeff_2 (hd :: tl).length num den)))
     conv =>
        enter [1, 1]
        rw [←list_beta_tsum_only_tl Bool (query hd) f]
@@ -250,47 +259,61 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
        rw [←list_beta_tsum_only_tl Bool (!(query hd)) g]
     simp [f]
     simp [g]
-    have h_plo : ∑' (a : List Bool), RRSingleSample query num den h hd (query hd) * RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 num den))
-    = RRSingleSample query num den h hd (query hd) * ∑' (a : List Bool), RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 num den)) := by
+    have h_plo : ∑' (a : List Bool), RRSingleSample query num den h hd (query hd) * RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 (tl.length + 1) num den))
+    = RRSingleSample query num den h hd (query hd) * ∑' (a : List Bool), RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 (tl.length + 1) num den)) := by
       rw [← @ENNReal.tsum_mul_left]
       conv =>
         enter [2, 1, i]
         rw [←mul_assoc]
     rw [h_plo]
-    have h_plo2 : ∑' (a : List Bool), RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 num den))
-    = RRSingleSample query num den h hd (!(query hd)) * ∑' (a : List Bool), RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 num den)) := by
+    have h_plo2 : ∑' (a : List Bool), RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 (tl.length + 1) num den))
+    = RRSingleSample query num den h hd (!(query hd)) * ∑' (a : List Bool), RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 (tl.length + 1) num den)) := by
       rw [← @ENNReal.tsum_mul_left]
       conv =>
         enter [2, 1, i]
         rw [←mul_assoc]
     rw [h_plo2]
     clear cast f g h_plo h_plo2
-    have h1 (a : List Bool): coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 num den =
-      (coeff_1 num den * p_pushforward [query hd]) + (coeff_1 num den * p_pushforward a) - coeff_2 num den := by
+    have h1 (a : List Bool): coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 (tl.length + 1) num den =
+      (coeff_1 num den * p_pushforward [query hd]) + (coeff_1 num den * p_pushforward a) - coeff_2 (tl.length + 1) num den := by
        rw [@CanonicallyOrderedCommSemiring.left_distrib]
     conv =>
       enter [1, 1, 2, 1, i]
       rw [h1]
-    have h2 (a : List Bool): coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 num den =
-      (coeff_1 num den * p_pushforward [!(query hd)]) + (coeff_1 num den * p_pushforward a) - coeff_2 num den := by
+    have h2 (a : List Bool): coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 (tl.length + 1) num den =
+      (coeff_1 num den * p_pushforward [!(query hd)]) + (coeff_1 num den * p_pushforward a) - coeff_2 (tl.length + 1) num den := by
        rw [@CanonicallyOrderedCommSemiring.left_distrib]
+    set c := ∑' (i : List Bool),
+        RRSample query num den h tl i * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den + coeff_1 num den * p_pushforward i - coeff_2 (tl.length + 1) num den))
+    -- have h_test: (c : ENNReal) = ENNReal.ofNNReal ((@NNRat.cast NNReal) (p_actual query tl)) := by sorry
     conv =>
        enter [1, 2, 2, 1, i]
        rw [h2]
+    clear h1 h2
     cases hq: (query hd) with
     | true =>
       simp [hq, p_pushforward_single, p_actual_single]
+      rw [coeff_2_rec]
+      have h1 (i : List Bool): ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den - coeff_2 1 num den))
+          = ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) - ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) := by
+          congr
+          rw [caster]
+          sorry
+
+
+      conv =>
+        enter [1, 2, 2, 1, i, 2]
+        rw [@tsub_add_eq_tsub_tsub]
+
+
+
+
       rw [ih]
       rw [add_comm]
-      
-
       sorry
     | false =>
       simp [hq, p_pushforward_single, p_actual_single]
       rw [ih]
-
-
-
       sorry
 
 
@@ -314,8 +337,8 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
 lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
   ∑' (q : NNRat), (p_estimate query num den h l q) * (q : NNReal) = (p_actual query l : NNReal) := by
   simp [p_estimate]
-  have h1 (q : NNRat): (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a else 0) * (q : NNReal) =
-    (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 num den) then RRSample query num den h l a * (q : NNReal) else 0) := by
+  have h1 (q : NNRat): (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 l.length num den) then RRSample query num den h l a else 0) * (q : NNReal) =
+    (∑' (a : List Bool), if q = (coeff_1 num den) * p_pushforward a - (coeff_2 l.length num den) then RRSample query num den h l a * (q : NNReal) else 0) := by
       rw [← ENNReal.tsum_mul_right]
       aesop
   conv =>
