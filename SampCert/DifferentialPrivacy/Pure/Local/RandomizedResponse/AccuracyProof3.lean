@@ -343,11 +343,6 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
        take the terms that don't depend on b outside, etc.
     -/
 
-
-
-
-    sorry
-
     /- So here's what we need to do.
        First need to split into two sums, one with an ite over b.hd = query hd
        and one with an ite over b.hd ≠ query hd.
