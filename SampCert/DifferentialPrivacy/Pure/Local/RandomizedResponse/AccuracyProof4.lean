@@ -220,7 +220,11 @@ lemma RRSingleSample_norm_CHANGE:
 lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
   sorry
 
-
+lemma stupid: 0 < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) →
+  ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) →
+    RRSample query num den h tl i ≠ ⊤ := by
+    intro h1 h2
+    sorry
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
  (∑' (b : List Bool),
@@ -298,16 +302,20 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
           = ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) - ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) := by
           congr
           rw [caster]
-          sorry
-
-
       conv =>
         enter [1, 2, 2, 1, i, 2]
         rw [@tsub_add_eq_tsub_tsub]
-
-
-
-
+      conv =>
+        enter [1, 2, 2, 1, i]
+        rw [h1]
+        rw [ENNReal.mul_sub]
+        rfl
+        apply stupid
+      set f := fun (i : List Bool) =>
+       RRSample query num den h tl i * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den))
+      -- set g := fun (i : List Bool) =>
+      conv =>
+        enter [1, 2, 2]
       rw [ih]
       rw [add_comm]
       sorry
