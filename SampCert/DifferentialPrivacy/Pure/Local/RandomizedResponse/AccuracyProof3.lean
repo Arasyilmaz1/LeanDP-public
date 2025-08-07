@@ -2,6 +2,7 @@ import Mathlib.Probability.ProbabilityMassFunction.Basic
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Definitions
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.RandomizedResponseMain
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.BasicLemmas
+import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.PMFProperties
 
 open SLang
 open PMF
@@ -190,6 +191,18 @@ lemma ppf_rw2 {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h: 2 * nu
       simp at bhd
       simp [bhd]
 
+/- This should be unified with PMF Properties after we merge branches. -/
+lemma RRSample_norm_CHANGE:
+∑' (i : List Bool), RRSample query num den h tl i = 1 := by
+  rw [← Summable.hasSum_iff ENNReal.summable]
+  exact RRSample_PMF_helper query num den h tl
+
+/- This should be unified with PMF Properties after we merge branches. -/
+lemma RRSingleSample_norm_CHANGE:
+∑' (i : Bool), RRSingleSample query num den h hd i = 1 := by
+  rw [← Summable.hasSum_iff ENNReal.summable]
+  exact RRSingleSample_PMF_helper query num den h hd
+
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
  (∑' (b : List Bool),
@@ -226,9 +239,106 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
     conv =>
        enter [1, 2]
        rw [←list_beta_tsum_only_tl Bool (!(query hd)) g]
-    rw [← ih]
     simp [f]
     simp [g]
+    have h_plo : ∑' (a : List Bool), RRSingleSample query num den h hd (query hd) * RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 num den))
+    = RRSingleSample query num den h hd (query hd) * ∑' (a : List Bool), RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 num den)) := by
+      rw [← @ENNReal.tsum_mul_left]
+      conv =>
+        enter [2, 1, i]
+        rw [←mul_assoc]
+    rw [h_plo]
+    have h_plo2 : ∑' (a : List Bool), RRSingleSample query num den h hd (!(query hd)) * RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 num den))
+    = RRSingleSample query num den h hd (!(query hd)) * ∑' (a : List Bool), RRSample query num den h tl a * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 num den)) := by
+      rw [← @ENNReal.tsum_mul_left]
+      conv =>
+        enter [2, 1, i]
+        rw [←mul_assoc]
+    rw [h_plo2]
+    clear cast f g h_plo h_plo2
+    have h1 (a : List Bool): coeff_1 num den * (p_pushforward [query hd] + p_pushforward a) - coeff_2 num den =
+      (coeff_1 num den * p_pushforward [query hd]) + (coeff_1 num den * p_pushforward a) - coeff_2 num den := by
+       rw [@CanonicallyOrderedCommSemiring.left_distrib]
+    have h1b (a : List Bool): ENNReal.ofNNReal ((@NNRat.cast NNReal) ((coeff_1 num den * p_pushforward [query hd]) + (coeff_1 num den * p_pushforward a) - coeff_2 num den)) =
+              ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward [query hd])) + ((@NNRat.cast NNReal)  (coeff_1 num den * p_pushforward a - coeff_2 num den)) := by
+              norm_cast
+              sorry
+    conv =>
+      enter [1, 1, 2, 1, i]
+      rw [h1, h1b]
+      rw [@CanonicallyOrderedCommSemiring.left_distrib]
+    have h2 (a : List Bool): coeff_1 num den * (p_pushforward [!(query hd)] + p_pushforward a) - coeff_2 num den =
+      (coeff_1 num den * p_pushforward [!(query hd)]) + (coeff_1 num den * p_pushforward a) - coeff_2 num den := by
+       rw [@CanonicallyOrderedCommSemiring.left_distrib]
+    have h2b (a : List Bool): ENNReal.ofNNReal ((@NNRat.cast NNReal) ((coeff_1 num den * p_pushforward [!(query hd)]) + (coeff_1 num den * p_pushforward a) - coeff_2 num den)) =
+              ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward [!(query hd)])) + ((@NNRat.cast NNReal)  (coeff_1 num den * p_pushforward a - coeff_2 num den)) := by
+              norm_cast
+              sorry
+    conv =>
+      enter [1, 2, 2, 1, i]
+      rw [h2, h2b]
+      rw [@CanonicallyOrderedCommSemiring.left_distrib]
+    conv =>
+      enter [1, 1]
+      rw [ENNReal.tsum_add]
+    conv =>
+      enter [1, 2]
+      rw [ENNReal.tsum_add]
+    simp [ih]
+    clear h1 h1b h2 h2b
+    /- Now we can use that RRSample normalizes -/
+    conv =>
+      enter [1, 1, 2, 1]
+      rw [@ENNReal.tsum_mul_right]
+    conv =>
+      enter [1, 2, 2, 1]
+      rw [@ENNReal.tsum_mul_right]
+    rw [RRSample_norm_CHANGE]
+    simp
+    cases qt : (query hd) with
+    | true =>
+      simp [p_pushforward]
+     -- rw [RRSingleSample_true_true _ _ _ _ _ qt]
+     -- rw [RRSingleSample_true_false _ _ _ _ _ qt]
+      have h1: p_actual query [hd] = 1 := by
+           simp [p_actual, qt, p_pushforward]
+      rw [h1]
+      rw [@CanonicallyOrderedCommSemiring.left_distrib]
+      rw [add_assoc]
+      rw [←@CanonicallyOrderedCommSemiring.right_distrib]
+      conv =>
+        enter [1, 2, 1]
+        rw [add_comm]
+        rw [← tsum_bool]
+      simp [RRSingleSample_norm_CHANGE]
+      have h3: RRSingleSample query num den h hd true * ENNReal.ofNNReal ((@NNRat.cast NNReal)  (coeff_1 num den)) = 1 := by
+        rw [RRSingleSample_true_true _ _ _ _ _ qt, coeff_1]
+        /- d/2n = 0 ... -/
+        sorry
+      rw [h3]
+    | false =>
+      simp [p_pushforward]
+      have h1: p_actual query [hd] = 0 := by
+           simp [p_actual, qt, p_pushforward]
+      simp [h1]
+      rw [@CanonicallyOrderedCommSemiring.left_distrib]
+      rw [add_comm]
+      rw [add_assoc]
+      rw [←@CanonicallyOrderedCommSemiring.right_distrib]
+      conv =>
+        enter [1, 2, 1]
+        rw [add_comm]
+        rw [ ← tsum_bool]
+      simp [RRSingleSample_norm_CHANGE]
+      have h3: RRSingleSample query num den h hd true * ENNReal.ofNNReal ((@NNRat.cast NNReal)  (coeff_1 num den)) = 0 := by
+        rw [RRSingleSample_false_true _ _ _ _ _ qt, coeff_1]
+        sorry
+      simp [h3]
+
+
+
+
+
     /- Now we need to go the other direction: rewrite p_push_rec back,
        take the terms that don't depend on b outside, etc.
     -/
