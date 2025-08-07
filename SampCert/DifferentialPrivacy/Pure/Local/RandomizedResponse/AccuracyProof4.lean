@@ -217,8 +217,14 @@ lemma RRSingleSample_norm_CHANGE:
   rw [← Summable.hasSum_iff ENNReal.summable]
   exact RRSingleSample_PMF_helper query num den h hd
 
-lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
-  sorry
+
+
+lemma caster (a b : NNRat): ↑(a - b) = ↑a - ↑b := by
+  rcases le_total b a
+  · simp
+  · simp
+
+
 
 
 /- Proof of main lemma is complete assuming this helper. -/
