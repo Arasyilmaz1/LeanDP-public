@@ -44,3 +44,27 @@ lemma RAPPORSingle_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den 
 lemma RAPPORSample_is_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (b : List Bool):
   DP_withUpdateNeighbour (RAPPORSample_PMF n query num den h) (2 * Real.log ((2⁻¹ + num/den) / (2⁻¹ - num/den)))
    := by sorry
+
+lemma prod_of_ind_prob (β : Type) [LawfulMonad SLang] [DecidableEq β] (f : T -> SLang β) (a : List β) (l : List T) (k : l.length = a.length) :
+  mapM f l a = (∏' (i : Fin l.length), f (l.get i) (a.get (Fin.cast k i))) := by
+  induction l generalizing a with
+  | nil =>
+    simp[-mapM]
+    rw[List.length_nil] at k
+    symm at k
+    apply List.eq_nil_of_length_eq_zero at k
+    rw[k]
+  | cons hd tl ih =>
+    cases a with
+    | nil =>
+      simp at k
+    | cons b c =>
+      rw [mapM_dist_cons]
+      rw [ih c]
+      rw [@tprod_fintype]
+      rw [@tprod_fintype]
+      simp
+      rw[Fin.prod_univ_succ]
+      simp at k
+      apply Eq.refl
+      aesop
