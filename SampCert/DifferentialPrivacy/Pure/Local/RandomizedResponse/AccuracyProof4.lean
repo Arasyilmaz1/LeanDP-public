@@ -324,10 +324,7 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
       rw [ih]
       sorry
 
-
-
-
-
+#check probBind
 
     /- Now we need to go the other direction: rewrite p_push_rec back,
        take the terms that don't depend on b outside, etc.
