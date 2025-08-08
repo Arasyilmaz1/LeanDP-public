@@ -1,5 +1,9 @@
 import SampCert
 
+/- A tactic is a proof strategy that can be applied to simplify a proof goal.
+   In practice, proving a statement involves using a series to tactic to manipulate the
+   proof state and reducing the goal to previously established theorems or hypotheses. -/
+
 /- The simplest tactic is `rfl`, which handles definitional equality -/
 lemma two_plus_two : 2 + 2 = 4 := rfl
 
@@ -19,14 +23,14 @@ lemma silly_arithmetic (c : ℝ): (2 *2 - 1) + c = 3 + c := by
 
 /- Propositions are types in Lean! -/
 
-def List.head_add_1 (l : List ℕ) (h : l ≠ []) := ((List.head l h) + 1) :: (List.tail l)
+def List.add_1_to_hd (l : List ℕ) (h : l ≠ []) := List.head l h + 1
 
 /- First, notice that we are using a dependent type: List ℕ -/
 
 /- What is the type of the function List.head_add_1? Is it List ℕ → List ℕ? -/
 
-#check List.head_add_1
+#check List.add_1_to_hd
 
 /- `l ≠ []` is a type, and an inhabitant of this type is a proof that `l` is not empty! -/
 
-/- Add proof of irrationality of sqrt(2) -/
+theorem Fermat : ∀ (a b c : ℕ) (n : ℕ), n > 2 → a^n + b^n = c^n → False := sorry
