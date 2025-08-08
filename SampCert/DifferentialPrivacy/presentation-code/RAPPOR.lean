@@ -2,8 +2,9 @@ import Mathlib.Probability.ProbabilityMassFunction.Basic
 import SampCert
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Definitions
 import SampCert.DifferentialPrivacy.Pure.Local.Normalization
-import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.PMFProperties
-import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.BasicLemmas
+import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.PMFProperties
+import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.BasicLemmas
+import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.DPProof
 
 namespace RAPPOR
 open RandomizedResponse SLang
@@ -29,7 +30,7 @@ def RAPPORSample {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNa
 
 end RAPPOR
 
-/- In this file, we show that the One-Time Basic RAPPOR algorithm
+/- Next, we show that the One-Time Basic RAPPOR algorithm
    is ε-differentially private with ε = 2 ln (1/2 + λ)/(1/2 - λ). -/
 
 /- This allows us to use prob_ind_prob in the RAPPOR DP proof -/
@@ -38,7 +39,6 @@ lemma RAPPOR_prob_of_ind_prob_PMF {T : Type} (n : Nat) (query: T -> Fin n) (num 
 
 lemma RAPPORSingle_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v u : T) (b : List Bool):
   (RAPPORSingleSample n query num den h v b) / (RAPPORSingleSample n query num den h u b) ≤ ((1/2 + num / den) / (1/2 - num / den))^2 := by sorry
-
 
 /- This extends the previous DP lemma to a dataset of arbitrary size -/
 lemma RAPPORSample_is_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (b : List Bool):
