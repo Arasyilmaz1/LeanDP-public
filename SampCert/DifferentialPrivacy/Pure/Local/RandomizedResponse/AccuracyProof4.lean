@@ -222,7 +222,7 @@ lemma RRSingleSample_norm_CHANGE:
 lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
   rcases le_total b a with h1
   cases h1 with
-  | inl ha => 
+  | inl ha => sorry
   | inr hb => aesop
 
 
