@@ -219,10 +219,11 @@ lemma RRSingleSample_norm_CHANGE:
 
 
 
-lemma caster (a b : NNRat): ↑(a - b) = ↑a - ↑b := by
-  rcases le_total b a
-  · simp
-  · simp
+lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
+  rcases le_total b a with h1
+  cases h1 with
+  | inl ha => 
+  | inr hb => aesop
 
 
 
@@ -304,7 +305,8 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
           = ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) - ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) := by
           congr
           rw [caster]
-          sorry
+
+
 
 
       conv =>
