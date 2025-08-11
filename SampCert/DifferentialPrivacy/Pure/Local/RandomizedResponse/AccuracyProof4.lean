@@ -217,8 +217,15 @@ lemma RRSingleSample_norm_CHANGE:
   rw [← Summable.hasSum_iff ENNReal.summable]
   exact RRSingleSample_PMF_helper query num den h hd
 
+
+
 lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
-  sorry
+  rcases le_total b a with h1
+  cases h1 with
+  | inl ha => sorry
+  | inr hb => aesop
+
+
 
 lemma stupid: 0 < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) →
   ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) →
@@ -303,7 +310,7 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
           = ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) - ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) := by
           congr
           rw [caster]
-      conv =>
+        conv =>
         enter [1, 2, 2, 1, i, 2]
         rw [@tsub_add_eq_tsub_tsub]
       conv =>
