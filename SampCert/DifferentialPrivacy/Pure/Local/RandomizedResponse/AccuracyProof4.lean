@@ -225,6 +225,7 @@ lemma stupid: 0 < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) �
     RRSample query num den h tl i ≠ ⊤ := by
     intro h1 h2
     sorry
+
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
  (∑' (b : List Bool),
@@ -313,17 +314,16 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
         apply stupid
       set f := fun (i : List Bool) =>
        RRSample query num den h tl i * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den))
-      -- set g := fun (i : List Bool) =>
       conv =>
         enter [1, 2, 2]
-      rw [ih]
-      rw [add_comm]
+        rw [ENNReal_tsum_sub_gen]
+        rfl
+        apply RRSample_const_finite
+        apply coeff_2_finite
       sorry
     | false =>
       simp [hq, p_pushforward_single, p_actual_single]
-      rw [ih]
       sorry
-
 #check probBind
 
     /- Now we need to go the other direction: rewrite p_push_rec back,
