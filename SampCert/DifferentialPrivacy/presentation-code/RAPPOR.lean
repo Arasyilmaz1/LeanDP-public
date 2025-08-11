@@ -2,9 +2,6 @@ import Mathlib.Probability.ProbabilityMassFunction.Basic
 import SampCert
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Definitions
 import SampCert.DifferentialPrivacy.Pure.Local.Normalization
-import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.PMFProof
-import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.BasicLemmas
-import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.DPProof
 
 
 def RRSamplePushForward (num : Nat) (den : PNat) (h: 2 * num < den) (l : List Bool) : SLang (List Bool) := do
