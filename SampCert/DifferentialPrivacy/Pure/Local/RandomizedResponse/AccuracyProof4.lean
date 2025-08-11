@@ -10,22 +10,26 @@ open PMF
 open RandomizedResponse
 open ENNRealLemmas
 
--- UNDER CONSTRUCTION --
+/- This is based on lecture notes 3a from Kamath. However,
+   we don't try to estimate the average number of "yes" responses
+   -- we try to estimate the total (arithmetically it's a bit simpler) -/
 
+/- These are the coefficients for the estimator -/
 def coeff_1 (num : Nat) (den : PNat) : NNRat := den / (2 * num)
 def c2 (num : Nat) (den : PNat) : NNRat := den / (4 * num) - 1/2
 def coeff_2 (n : Nat) (num : Nat) (den : PNat) : NNRat := n * c2 num den
 
+/- For induction proofs with coeff_2-/
 lemma coeff_2_rec (n : Nat) (num : Nat) (den : PNat): coeff_2 (n + 1) num den = coeff_2 n num den + coeff_2 1 num den := by
   unfold coeff_2
   rw [@Nat.cast_add]
   rw [right_distrib]
 
-/- Given a list of booleans, p_pushforward returns the total number of "yes" responses
--/
+/- Given a list of booleans, p_pushforward returns the total number of "yes" responses -/
 def p_pushforward (l : List Bool) : NNRat :=
  (l.filter (fun b => b)).length
 
+/- For induction proofs with p_pushforward-/
 lemma p_pushforward_rec (hd : Bool) (tl : List Bool):
  p_pushforward (hd :: tl) = p_pushforward [hd] + p_pushforward tl := by
   simp [p_pushforward, List.filter]
@@ -35,6 +39,7 @@ lemma p_pushforward_rec (hd : Bool) (tl : List Bool):
     rw [add_comm]
   | false => simp [List.length, Nat.add_zero]
 
+/- p_pushforward on a list of length 1-/
 lemma p_pushforward_single (b : Bool): p_pushforward [b] = if b then 1 else 0 := by
   cases b with
   | true => simp [p_pushforward]
@@ -45,24 +50,26 @@ lemma p_pushforward_single (b : Bool): p_pushforward [b] = if b then 1 else 0 :=
 def p_actual {T : Type} (query: T -> Bool) (l : List T) : NNRat :=
   p_pushforward (l.map query)
 
+/- For induction proofs with p_actual-/
 lemma p_actual_rec {T : Type} (query: T -> Bool) (hd : T) (tl : List T):
   p_actual query (hd :: tl) = p_actual query [hd] + p_actual query tl := by
   simp [p_actual]
   rw [p_pushforward_rec]
 
+/- p_actual on a list of length 1-/
 lemma p_actual_single (query : T -> Bool) (b : T) : p_actual query [b] = if query b then 1 else 0 := by
   rw [p_actual]
   simp [p_pushforward_single]
 
-/- Unbiased estimator. -/
+/- The unbiased estimator. -/
 def p_estimate {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) : SLang NNRat := do
   let randomized ← RRSample query num den h l
-  let avg_yes := p_pushforward randomized -- this is like ∑ Y_i in the paper
-  /- now "return avg_yes" would gives a function that, for each NNRat q,
-     returns the probability that the proportion of "yes" responses
+  let tot_yes := p_pushforward randomized -- this is like ∑ Y_i in the paper
+  /- now "return tot_yes" would gives a function that, for each NNRat q,
+     returns the probability that the total number of "yes" responses
      after doing randomized response on l is equal to q. What we return is just
      this but recentered and rescaled appropriately. -/
-  return (coeff_1 num den) * avg_yes - (coeff_2 l.length num den)
+  return (coeff_1 num den) * tot_yes - (coeff_2 l.length num den)
 
 /- Not sure if we need this, this just rewrites the RR definition -/
 lemma RRSample_diff_lengths_simp {T : Type} (query: T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -73,6 +80,10 @@ lemma RRSample_diff_lengths_simp {T : Type} (query: T -> Bool) (num : Nat) (den 
     rw [RRSample_diff_lengths]
     simp
     exact h_1
+
+/- The next bunch of lemmas are more or less useless mathematically, they just
+   make the proof a lot simpler.
+-/
 
 lemma empty_iff_len_zero_ite {T : Type} [DecidableEq T] (l : List T):
   (if 0 = l.length then a else b) = (if l = [] then a else b) := by
@@ -230,18 +241,27 @@ lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) 
     rw [tsub_add_cancel_of_le ha]
    | inr hb => simp_all only [tsub_eq_zero_of_le, NNRat.cast_zero, NNRat.cast_le]
 
-lemma stupid: 0 < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) →
+lemma simplifier1: 0 < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) →
   ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) →
     RRSample query num den h tl i ≠ ⊤ := by
     intro h1 h2
+    -- this is easy to prove, just haven't done it yet
     sorry
+lemma simplifier2: ∑' (i : List Bool), RRSample query num den h tl i * (ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den))) ≠ ⊤ := by sorry
+    -- this is easy to proven, just haven't done it yet
 
+
+ /- FOR ETHAN: The constraints below are the main issue with our proof. -/
+ /- Because ENNReal subtraction is defined as x "-" y := x - (min x y), the statement that
+    ∑' f i - ∑' g i = ∑' f i - ∑' g i requires the additional hypothesis that
+    f i ≥ g i, ∀i. -/
  theorem ENNReal_tsum_sub_gen {f : α → ENNReal} {g : α → ENNReal} (h₁ : ∑' i, g i ≠ ⊤) (h₂ : g ≤ f) :
     ∑' i, (f i - g i) = ∑' i, f i - ∑' i, g i :=
   have : ∀ i, f i - g i + g i = f i := fun i => tsub_add_cancel_of_le (h₂ i)
   ENNReal.eq_sub_of_add_eq h₁ <| by simp only [← ENNReal.tsum_add, this]
 
-/- Proof of main lemma is complete assuming this helper. -/
+/- FOR ETHAN: This is what we need help proving. -/
+/- This is the main lemma that we need to prove. If this is proven, then the proof is complete. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
  (∑' (b : List Bool),
     RRSample query num den h l b * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward b - coeff_2 l.length num den))) =
@@ -326,13 +346,17 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
         rw [h1]
         rw [ENNReal.mul_sub]
         rfl
-        apply stupid
-      set f := fun (i : List Bool) =>
-       RRSample query num den h tl i * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den))
+        apply simplifier1
+      --set f := fun (i : List Bool) =>
+      -- RRSample query num den h tl i * ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den))
       conv =>
-        enter [1, 2, 2]
+        enter [1, 2]
         rw [ENNReal_tsum_sub_gen]
         rfl
+        apply simplifier2
+        -- Unfortunately, this inequality isn't true for all i,
+        -- e.g., if I pick i to be the list of length tl.length
+        -- where each entry is "false." (LHS is positive, RHS is 0)
     | false =>
       simp [hq, p_pushforward_single, p_actual_single]
       sorry
