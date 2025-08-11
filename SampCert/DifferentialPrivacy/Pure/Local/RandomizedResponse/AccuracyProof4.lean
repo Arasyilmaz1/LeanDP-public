@@ -3,6 +3,7 @@ import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Definitions
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.RandomizedResponseMain
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.BasicLemmas
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.PMFProperties
+import Mathlib.Data.Rat.Cast.CharZero
 
 open SLang
 open PMF
@@ -217,21 +218,28 @@ lemma RRSingleSample_norm_CHANGE:
   rw [← Summable.hasSum_iff ENNReal.summable]
   exact RRSingleSample_PMF_helper query num den h hd
 
-
+@[simp, norm_cast] lemma NNRat_cast_add {α : Type u_3} [DivisionSemiring α] [CharZero α] (p q : ℚ≥0) : ↑(p + q) = (p + q : α) :=
+  NNRat.cast_add_of_ne_zero (Nat.cast_ne_zero.2 p.den_pos.ne') (Nat.cast_ne_zero.2 q.den_pos.ne')
 
 lemma caster (a b : NNRat): (@NNRat.cast NNReal) (a - b) = (@NNRat.cast NNReal) a - (@NNRat.cast NNReal) b := by
   rcases le_total b a with h1
   cases h1 with
-  | inl ha => sorry
-  | inr hb => aesop
-
-
+   | inl ha =>
+    refine eq_tsub_of_add_eq ?inl.h
+    rw [←NNRat_cast_add]
+    rw [tsub_add_cancel_of_le ha]
+   | inr hb => simp_all only [tsub_eq_zero_of_le, NNRat.cast_zero, NNRat.cast_le]
 
 lemma stupid: 0 < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) →
   ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) < ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) →
     RRSample query num den h tl i ≠ ⊤ := by
     intro h1 h2
     sorry
+
+ theorem ENNReal_tsum_sub_gen {f : α → ENNReal} {g : α → ENNReal} (h₁ : ∑' i, g i ≠ ⊤) (h₂ : g ≤ f) :
+    ∑' i, (f i - g i) = ∑' i, f i - ∑' i, g i :=
+  have : ∀ i, f i - g i + g i = f i := fun i => tsub_add_cancel_of_le (h₂ i)
+  ENNReal.eq_sub_of_add_eq h₁ <| by simp only [← ENNReal.tsum_add, this]
 
 /- Proof of main lemma is complete assuming this helper. -/
 lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
@@ -310,7 +318,7 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
           = ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_1 num den * p_pushforward i - coeff_2 tl.length num den)) - ENNReal.ofNNReal ((@NNRat.cast NNReal) (coeff_2 1 num den)) := by
           congr
           rw [caster]
-        conv =>
+      conv =>
         enter [1, 2, 2, 1, i, 2]
         rw [@tsub_add_eq_tsub_tsub]
       conv =>
@@ -325,25 +333,9 @@ lemma estimator_unbiased_helper {T : Type} (query : T -> Bool) (num : Nat) (den 
         enter [1, 2, 2]
         rw [ENNReal_tsum_sub_gen]
         rfl
-        apply RRSample_const_finite
-        apply coeff_2_finite
-      sorry
     | false =>
       simp [hq, p_pushforward_single, p_actual_single]
       sorry
-#check probBind
-
-    /- Now we need to go the other direction: rewrite p_push_rec back,
-       take the terms that don't depend on b outside, etc.
-    -/
-
-    /- So here's what we need to do.
-       First need to split into two sums, one with an ite over b.hd = query hd
-       and one with an ite over b.hd ≠ query hd.
-       Then use p_pushforward to distribute and simplify until we get something that that looks like
-       list_beta_tsum_only_tl. That should get us something that looks like the induction hypothesis.
-
-    -/
 
 /-Expected value formula. Is this what we want? -/
 lemma estimator_unbiased {T : Type} (query : T -> Bool) (num : Nat) (den : PNat) (h : 2 * num < den) (l : List T) :
