@@ -6,6 +6,10 @@ import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.PMF
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.BasicLemmas
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Properties.DPProof
 
+
+def RRSamplePushForward (num : Nat) (den : PNat) (h: 2 * num < den) (l : List Bool) : SLang (List Bool) := do
+  l.mapM (fun x => RRSinglePushForward num den h x)
+
 namespace RAPPOR
 open RandomizedResponse SLang
 
@@ -44,6 +48,8 @@ lemma RAPPORSingle_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den 
 lemma RAPPORSample_is_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (b : List Bool):
   DP_withUpdateNeighbour (RAPPORSample_PMF n query num den h) (2 * Real.log ((2⁻¹ + num/den) / (2⁻¹ - num/den)))
    := by sorry
+
+
 
 lemma prod_of_ind_prob (β : Type) [LawfulMonad SLang] [DecidableEq β] (f : T -> SLang β) (a : List β) (l : List T) (k : l.length = a.length) :
   mapM f l a = (∏' (i : Fin l.length), f (l.get i) (a.get (Fin.cast k i))) := by
