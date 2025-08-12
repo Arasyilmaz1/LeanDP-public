@@ -1,19 +1,21 @@
 import Mathlib.Probability.ProbabilityMassFunction.Basic
 import SampCert
 import SampCert.DifferentialPrivacy.Pure.Local.RandomizedResponse.Definitions
+import SampCert.DifferentialPrivacy.Pure.Local.RAPPOR.Properties.DPProof
+import SampCert.DifferentialPrivacy.Pure.Local.RAPPOR.Properties.PMFProof
 import SampCert.DifferentialPrivacy.Pure.Local.Normalization
-
-
-def RRSamplePushForward (num : Nat) (den : PNat) (h: 2 * num < den) (l : List Bool) : SLang (List Bool) := do
-  l.mapM (fun x => RRSinglePushForward num den h x)
+import SampCert.DifferentialPrivacy.Pure.Local.ProbabilityProduct
+import SampCert.DifferentialPrivacy.Pure.Local.LocalDP.DPwithUpdateNeighbour
 
 namespace RAPPOR
-open RandomizedResponse SLang
+open RandomizedResponse
+open SLang
+
 
 /- Definition of One-Time Basic RAPPOR. -/
 
 /- One-hot encoding of a vector-/
-def one_hot {T : Type} (n : Nat) (query : T -> Fin n) (v : T) : List Bool := List.ofFn (fun i => query v = i)
+def one_hot' {T : Type} (n : Nat) (query : T -> Fin n) (v : T) : List Bool := List.ofFn (fun i => query v = i)
 
 /- One-Time Basic RAPPOR for a single user.
    We follow the description in "LDP Protocols for Frequency Estimation"
@@ -22,31 +24,28 @@ def one_hot {T : Type} (n : Nat) (query : T -> Fin n) (v : T) : List Bool := Lis
    f in the paper via the equation lambda = 1/2 (1 - f).
 -/
 
-def RAPPORSingleSample {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v : T) : SLang (List Bool) := do
+def RAPPORSingleSample' {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v : T) : SLang (List Bool) := do
   RRSamplePushForward num den h (one_hot n query v)
 
 /- One-Time Basic RAPPOR for a dataset of users. -/
-def RAPPORSample {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v : List T) : SLang (List (List Bool)) := do
+def RAPPORSample' {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v : List T) : SLang (List (List Bool)) := do
   v.mapM (fun x => RAPPORSingleSample n query num den h x)
 
-end RAPPOR
 
 /- Next, we show that the One-Time Basic RAPPOR algorithm
    is ε-differentially private with ε = 2 ln (1/2 + λ)/(1/2 - λ). -/
 
 /- This allows us to use prob_ind_prob in the RAPPOR DP proof -/
-lemma RAPPOR_prob_of_ind_prob_PMF {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v : List T) (a: List (List Bool)) (k : v.length = a.length) :
+lemma RAPPOR_prob_of_ind_prob_PMF' {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v : List T) (a: List (List Bool)) (k : v.length = a.length) :
   RAPPORSample_PMF n query num den h v a = (∏'(i: Fin v.length), RAPPORSingleSample n query num den h (v.get i) (a.get (Fin.cast k i ))):= by apply prod_of_ind_prob
 
-lemma RAPPORSingle_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v u : T) (b : List Bool):
+lemma RAPPORSingle_DP' {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (v u : T) (b : List Bool):
   (RAPPORSingleSample n query num den h v b) / (RAPPORSingleSample n query num den h u b) ≤ ((1/2 + num / den) / (1/2 - num / den))^2 := by sorry
 
 /- This extends the previous DP lemma to a dataset of arbitrary size -/
-lemma RAPPORSample_is_DP {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (b : List Bool):
+lemma RAPPORSample_is_DP' {T : Type} (n : Nat) (query: T -> Fin n) (num : Nat) (den : PNat) (h: 2 * num < den) (b : List Bool):
   DP_withUpdateNeighbour (RAPPORSample_PMF n query num den h) (2 * Real.log ((2⁻¹ + num/den) / (2⁻¹ - num/den)))
    := by sorry
-
-
 
 lemma prod_of_ind_prob (β : Type) [LawfulMonad SLang] [DecidableEq β] (f : T -> SLang β) (a : List β) (l : List T) (k : l.length = a.length) :
   mapM f l a = (∏' (i : Fin l.length), f (l.get i) (a.get (Fin.cast k i))) := by
