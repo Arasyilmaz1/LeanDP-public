@@ -12,6 +12,11 @@ open Classical
    and prove that the dataset-level algorithm satisfies the same DP bound as the local randomizer. -/
 
 /- Transforms a local randomizer into a dataset-level algorithm. -/
+
+
+/- This is a test-/
+
+
 def local_to_dataset (m : LocalMechanism T U) (l : List T) : SLang (List U) :=
   (l.mapM (fun x => (m x).1))
 
